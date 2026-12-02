@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sorriso Barbearia — Autoagendamento Web</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; font-size: 16px; }
+    .touch-target { min-height: 48px; min-width: 48px; }
+    .alto-contraste { background-color: #000 !important; color: #fff !important; }
+    .alto-contraste .card-box { background-color: #111 !important; border-color: #facc15 !important; color: #fff !important; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #2563eb; outline-offset: 2px; }
+  </style>
+</head>
+<body class="bg-slate-100 min-h-screen flex flex-col items-center py-4 px-2">
+
+  <main id="app-root" class="w-full max-w-[400px] bg-white border-2 border-slate-300 rounded-3xl shadow-xl overflow-hidden">
+    <header class="bg-slate-900 text-white px-4 py-4 flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-extrabold text-amber-400">Sorriso Barbearia</h1>
+        <p class="text-xs text-slate-200">Shopping Jardim Botânico • Sala 114</p>
+      </div>
+      <div class="flex gap-1.5">
+        <button type="button" onclick="alternarContraste()" class="touch-target px-2.5 py-2 rounded-lg bg-amber-400 text-slate-950 text-xs font-extrabold" aria-label="Alternar modo de alto contraste e fonte ampliada">
+          👁️ A+
+        </button>
+        <button type="button" onclick="abrirPainelAdmin()" class="touch-target px-2.5 py-2 rounded-lg border border-slate-500 text-xs font-bold text-white">
+          🔒 Barbeiro
+        </button>
+      </div>
+    </header>
+
+    <!-- TELA 1: MENU INICIAL -->
+    <section id="tela-1" class="p-4 flex flex-col gap-4">
+      <div class="bg-emerald-50 border border-emerald-700 text-emerald-950 px-3 py-2 rounded-xl text-xs font-bold">
+        ✓ Agendamento rápido sem baixar app • WCAG 2.1 AA
+      </div>
+      <h2 class="text-lg font-extrabold">1. Selecione o serviço</h2>
+      <div id="lista-servicos" class="flex flex-col gap-2.5"></div>
+
+      <h2 class="text-lg font-extrabold">2. Selecione o barbeiro</h2>
+      <div id="lista-barbeiros" class="grid grid-cols-2 gap-2.5"></div>
+
+      <button type="button" onclick="irParaTela2()" class="touch-target w-full bg-slate-900 text-amber-400 font-extrabold py-3.5 rounded-xl">
+        Ver Horários Disponíveis →
+      </button>
+    </section>
+
+    <!-- TELA 2: AGENDAMENTO CENTRAL -->
+    <section id="tela-2" class="hidden p-4 flex flex-col gap-4">
+      <div class="flex justify-between items-center">
+        <button type="button" onclick="mostrarTela('tela-1')" class="touch-target px-3 py-2 bg-slate-200 text-slate-900 font-bold rounded-lg text-sm">← Voltar</button>
+        <span id="resumo-selecao" class="text-xs font-bold bg-amber-100 text-amber-950 px-2.5 py-1 rounded"></span>
+      </div>
+
+      <div>
+        <label for="input-data" class="block font-bold mb-1">Data do atendimento *</label>
+        <input id="input-data" type="date" value="2026-11-28" onchange="carregarHorarios()" class="touch-target w-full px-3 py-2 border-2 border-slate-400 rounded-xl font-semibold text-slate-900" />
+      </div>
+
+      <div>
+        <p class="font-bold mb-2">Horários em tempo real</p>
+        <div id="grade-horarios" class="grid grid-cols-2 gap-2"></div>
+      </div>
+
+      <div class="flex flex-col gap-3 border-t pt-3">
+        <div>
+          <label for="input-nome" class="block text-sm font-bold mb-1">Nome completo *</label>
+          <input id="input-nome" type="text" placeholder="Ex: Rafael Almeida" class="touch-target w-full px-3 py-2 border-2 border-slate-400 rounded-xl text-slate-900" />
+        </div>
+        <div>
+          <label for="input-whatsapp" class="block text-sm font-bold mb-1">WhatsApp com DDD *</label>
+          <input id="input-whatsapp" type="tel" placeholder="(61) 99812-3456" class="touch-target w-full px-3 py-2 border-2 border-slate-400 rounded-xl text-slate-900" />
+        </div>
+      </div>
+
+      <div id="alerta-erro" role="alert" class="hidden bg-red-50 border-2 border-red-700 text-red-950 p-3 rounded-xl text-sm font-bold"></div>
+
+      <button type="button" onclick="confirmarReserva()" class="touch-target w-full bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl">
+        ✓ Confirmar Agendamento
+      </button>
+    </section>
+
+    <!-- TELA 3: COMPROVANTE / RESULTADO -->
+    <section id="tela-3" class="hidden p-4 flex flex-col gap-4">
+      <div role="status" class="bg-emerald-50 border-2 border-emerald-700 rounded-2xl p-4 flex items-start gap-3">
+        <span class="text-2xl">✅</span>
+        <div>
+          <h2 class="text-lg font-extrabold text-emerald-950">Agendamento Confirmado!</h2>
+          <p class="text-sm text-emerald-900">Horário reservado e protegido contra conflitos.</p>
+        </div>
+      </div>
+      <div id="dados-comprovante" class="card-box bg-slate-50 border-2 border-slate-300 rounded-2xl p-4 flex flex-col gap-2 text-sm"></div>
+      <button type="button" onclick="mostrarTela('tela-1')" class="touch-target w-full bg-slate-900 text-amber-400 font-extrabold py-3.5 rounded-xl">
+        Fazer Novo Agendamento
+      </button>
+    </section>
+  </main>
+
+  <script>
+    let servicoSel = "Corte Social";
+    let barbeiroSel = "Carlos Eduardo 'Sorriso'";
+    let horarioSel = "";
+
+    function alternarContraste() {
+      document.getElementById("app-root").classList.toggle("alto-contraste");
+      document.body.style.fontSize = document.body.style.fontSize === "19px" ? "16px" : "19px";
+    }
+
+    function mostrarTela(id) {
+      ["tela-1", "tela-2", "tela-3"].forEach(t => document.getElementById(t).classList.add("hidden"));
+      document.getElementById(id).classList.remove("hidden");
+    }
+
+    async function iniciar() {
+      const res = await fetch("/api/catalogo");
+      const data = await res.json();
+      const divServ = document.getElementById("lista-servicos");
+      divServ.innerHTML = data.servicos.map(s => `
+        <button type="button" onclick="servicoSel='${s.nome}'; iniciar()" class="card-box touch-target w-full text-left p-3.5 rounded-xl border-2 ${servicoSel === s.nome ? 'border-amber-500 bg-amber-50' : 'border-slate-300'} flex justify-between items-center">
+          <div><p class="font-bold">${servicoSel === s.nome ? '✓ ' : ''}${s.nome}</p><p class="text-xs opacity-80">⏱ ${s.duracao_min} min</p></div>
+          <span class="font-extrabold">R$ ${s.preco.toFixed(2).replace('.', ',')}</span>
+        </button>
+      `).join("");
+
+      const divBarb = document.getElementById("lista-barbeiros");
+      divBarb.innerHTML = data.barbeiros.map(b => `
+        <button type="button" onclick="barbeiroSel=\"${b}\"; iniciar()" class="card-box touch-target p-3 rounded-xl border-2 ${barbeiroSel === b ? 'border-amber-500 bg-amber-50 font-extrabold' : 'border-slate-300 font-semibold'} text-xs text-center">
+          ${barbeiroSel === b ? '✓ ' : ''}${b}
+        </button>
+      `).join("");
+    }
+
+    async function irParaTela2() {
+      document.getElementById("resumo-selecao").textContent = `${servicoSel} • ${barbeiroSel}`;
+      mostrarTela("tela-2");
+      await carregarHorarios();
+    }
+
+    async function carregarHorarios() {
+      const data = document.getElementById("input-data").value;
+      const res = await fetch(`/api/horarios?barbeiro_nome=${encodeURIComponent(barbeiroSel)}&data=${data}`);
+      const lista = await res.json();
+      const grade = document.getElementById("grade-horarios");
+      grade.innerHTML = lista.map(item => {
+        if (!item.disponivel) {
+          return `<button type="button" disabled class="touch-target p-2.5 rounded-xl border-2 border-slate-300 bg-slate-100 text-slate-500 text-xs font-bold line-through">🔒 ${item.horario} • Ocupado</button>`;
+        }
+        const ativo = horarioSel === item.horario;
+        return `<button type="button" onclick="horarioSel='${item.horario}'; carregarHorarios()" class="touch-target p-2.5 rounded-xl border-2 ${ativo ? 'border-emerald-700 bg-emerald-100 text-emerald-950' : 'border-slate-400'} text-xs font-extrabold">${ativo ? '✓' : '○'} ${item.horario} • Livre</button>`;
+      }).join("");
+    }
+
+    async function confirmarReserva() {
+      const boxErro = document.getElementById("alerta-erro");
+      boxErro.classList.add("hidden");
+      const payload = {
+        cliente_nome: document.getElementById("input-nome").value,
+        cliente_whatsapp: document.getElementById("input-whatsapp").value,
+        servico_nome: servicoSel,
+        barbeiro_nome: barbeiroSel,
+        data: document.getElementById("input-data").value,
+        horario: horarioSel
+      };
+      const res = await fetch("/api/agendamentos", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        boxErro.textContent = `⚠️ ${data.detail || "Preencha todos os campos corretamente."}`;
+        boxErro.classList.remove("hidden");
+        await carregarHorarios();
+        return;
+      }
+      document.getElementById("dados-comprovante").innerHTML = `
+        <p><strong>Protocolo:</strong> #${data.protocolo}</p>
+        <p><strong>Cliente:</strong> ${data.cliente_nome}</p>
+        <p><strong>Serviço:</strong> ${data.servico_nome}</p>
+        <p><strong>Barbeiro:</strong> ${data.barbeiro_nome}</p>
+        <p><strong>Data e Horário:</strong> ${data.data} às ${data.horario}</p>
+      `;
+      mostrarTela("tela-3");
+    }
+
+    function abrirPainelAdmin() {
+      alert("Acesso restrito protegido por JWT (POST /api/auth/login) para Carlos 'Sorriso' e colaborador.");
+    }
+
+    iniciar();
+  </script>
+</body>
+</html>
